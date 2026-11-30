@@ -70,7 +70,7 @@ class ProductController extends Controller
             'status' => 'boolean',
         ]);
 
-        $data = Money::fromPoundsFields($request->except(['image']), ['price', 'discount_price', 'cost_price', 'shipping_cost']);
+        $data = $this->productData($request);
         $data['status'] = $request->has('status');
 
         $data['image'] = $this->replaceUpload($request, 'image', null, 'uploads/products');
@@ -111,7 +111,7 @@ class ProductController extends Controller
             'status' => 'sometimes|boolean',
         ]);
 
-        $data = Money::fromPoundsFields($request->except(['image']), ['price', 'discount_price', 'cost_price', 'shipping_cost']);
+        $data = $this->productData($request);
         $data['status'] = $request->has('status');
 
         $data['image'] = $this->replaceUpload($request, 'image', $product->image, 'uploads/products');
@@ -125,5 +125,17 @@ class ProductController extends Controller
     {
         $product->delete();
         return redirect()->route('admin.products.index')->with('success', 'تم حذف المنتج بنجاح.');
+    }
+
+    /** Form data with money in piasters. A cleared shipping cost means free shipping (the column is not nullable). */
+    private function productData(Request $request): array
+    {
+        $data = Money::fromPoundsFields($request->except(['image']), ['price', 'discount_price', 'cost_price', 'shipping_cost']);
+
+        if (array_key_exists('shipping_cost', $data)) {
+            $data['shipping_cost'] ??= 0;
+        }
+
+        return $data;
     }
 }

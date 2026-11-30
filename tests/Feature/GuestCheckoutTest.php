@@ -56,7 +56,7 @@ class GuestCheckoutTest extends TestCase
 
         $response->assertStatus(201)
             ->assertJsonPath('data.full_name', 'Guest User')
-            ->assertJsonPath('data.total_amount', 230); // (100 * 2) + 30 shipping
+            ->assertJsonPath('data.total_amount', 200); // 100 * 2, free shipping
 
         // Verify order in database
         $this->assertDatabaseHas('orders', [

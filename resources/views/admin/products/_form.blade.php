@@ -96,6 +96,7 @@
                         <input type="number" step="0.01" name="shipping_cost" id="shipping_cost" value="{{ old('shipping_cost', $product ? Money::toPounds($product->shipping_cost) : 0) }}" class="input pl-12 tabular-nums @error('shipping_cost') input-error @enderror">
                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">ج.م</span>
                     </div>
+                    <p class="hint">للقطعة الواحدة. 0 أو فارغ = شحن مجاني.</p>
                 </div>
             </div>
 
