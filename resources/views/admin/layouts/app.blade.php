@@ -421,6 +421,27 @@
         // The current image may finish loading before this script runs.
         document.querySelectorAll('img[data-size]').forEach(img => img.complete && img.naturalWidth && checkImageShape(img));
 
+        // Forms with data-submit-once: ignore more clicks while the first one is being saved.
+        function setSubmitting(form, submitting) {
+            form.dataset.submitting = submitting ? '1' : '';
+            const button = form.querySelector('button[type="submit"]');
+            if (!button) return;
+            button.disabled = submitting;
+            button.classList.toggle('opacity-60', submitting);
+            button.classList.toggle('cursor-wait', submitting);
+            button.setAttribute('aria-busy', submitting);
+        }
+        document.addEventListener('submit', e => {
+            const form = e.target;
+            if (!form.matches('form[data-submit-once]') || e.defaultPrevented) return;
+            if (form.dataset.submitting) { e.preventDefault(); return; }
+            setSubmitting(form, true);
+        });
+        // Coming back with the browser's back button shows the page as it was left: unlock its forms.
+        window.addEventListener('pageshow', e => {
+            if (e.persisted) document.querySelectorAll('form[data-submit-once]').forEach(form => setSubmitting(form, false));
+        });
+
         // Dropdowns (quick create, account menu): one open at a time, closed by outside click or Esc.
         function toggleDropdown(button) {
             const menu = button.parentElement.querySelector('.dropdown-menu');
