@@ -72,7 +72,7 @@ class MetaPixelTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), 'graph.facebook.com')
             && $request['data'][0]['event_name'] === 'Purchase'
             && $request['data'][0]['event_id'] === (string) $order->id
-            && $request['data'][0]['custom_data']['value'] == 230);
+            && $request['data'][0]['custom_data']['value'] == 200);
     }
 
     public function test_purchase_value_is_sent_in_pounds()

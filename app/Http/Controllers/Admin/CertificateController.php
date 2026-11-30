@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\ManagesUploads;
 use App\Http\Controllers\Controller;
 use App\Models\Certificate;
+use App\Support\SubmitOnce;
 use Illuminate\Http\Request;
 
 class CertificateController extends Controller
@@ -26,9 +27,14 @@ class CertificateController extends Controller
     public function store(Request $request)
     {
         $data = $this->validated($request, true);
-        $data['image'] = $this->replaceUpload($request, 'image', null, 'uploads/certificates');
 
-        Certificate::create($data);
+        // Converting the image takes a while, so an impatient second click must not add the certificate again.
+        $content = $data + ['image' => sha1_file($request->file('image')->getRealPath())];
+        SubmitOnce::run($request, $content, function () use ($request, $data) {
+            $data['image'] = $this->replaceUpload($request, 'image', null, 'uploads/certificates');
+
+            Certificate::create($data);
+        });
 
         return redirect()->route('admin.certificates.index')->with('success', 'تمت إضافة الشهادة بنجاح.');
     }

@@ -184,7 +184,7 @@ class StorefrontVisibilityTest extends TestCase
 
         $this->actingAs($user)->postJson('/api/checkout', $this->customer())
             ->assertCreated()
-            ->assertJsonPath('data.total_amount', 130) // 100 + 30 shipping: the deleted product is not charged
+            ->assertJsonPath('data.total_amount', 100) // the deleted product is not charged
             ->assertJsonCount(1, 'data.items');
 
         $this->assertSame(50, (int) Product::withTrashed()->find($later->id)->stock);

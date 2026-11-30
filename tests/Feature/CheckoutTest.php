@@ -44,11 +44,11 @@ class CheckoutTest extends TestCase
 
         $response->assertStatus(201);
         
-        // Total = (100 * 2) + 30 (shipping) = 230
+        // Total = 100 * 2; the product has no shipping cost, so shipping is free
         $this->assertDatabaseHas('orders', [
             'user_id' => $user->id,
-            'total_amount' => 23000,
-            'shipping_cost' => 3000,
+            'total_amount' => 20000,
+            'shipping_cost' => 0,
             'status' => 'pending',
             'payment_method' => 'cash',
             'notes' => 'Leave at door',
@@ -88,14 +88,14 @@ class CheckoutTest extends TestCase
         $response->assertStatus(201);
         // Subtotal: 100
         // Discount: 10
-        // Shipping: 30
-        // Total: 90 + 30 = 120
+        // Shipping: free
+        // Total: 90
         $this->assertDatabaseHas('orders', [
             'user_id' => $user->id,
             'subtotal' => 10000,
             'discount_amount' => 1000,
-            'shipping_cost' => 3000,
-            'total_amount' => 12000,
+            'shipping_cost' => 0,
+            'total_amount' => 9000,
             'coupon_code' => 'SAVE10',
             'payment_method' => 'cash',
         ]);

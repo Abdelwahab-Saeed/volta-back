@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * Offers are bought directly: GET /api/offers/{id}/quote → POST /api/checkout/offer. The cart is never involved.
- * Prices are whole pounds so expected numbers read easily; products have no shipping cost, so shipping is the default 30.
+ * Prices are whole pounds so expected numbers read easily; products have no shipping cost unless a test sets one, so shipping is free.
  */
 class OfferTest extends TestCase
 {
@@ -91,8 +91,8 @@ class OfferTest extends TestCase
         $p = $this->product(100);
         $offer = $this->bundle(250, [$p->id => 3]); // "3 × P for 250"
 
-        $this->assertQuote($this->quote($offer), 300, 50, 280);
-        $this->assertQuote($this->quote($offer, ['sets' => 2]), 600, 100, 530);
+        $this->assertQuote($this->quote($offer), 300, 50, 250);
+        $this->assertQuote($this->quote($offer, ['sets' => 2]), 600, 100, 500);
         $this->assertSame(6, $this->quote($offer, ['sets' => 2])->json('data.items.0.quantity'));
     }
 
@@ -102,8 +102,8 @@ class OfferTest extends TestCase
         $b = $this->product(80);
         $offer = $this->bundle(150, [$a->id => 1, $b->id => 1]);
 
-        $this->assertQuote($this->quote($offer), 180, 30, 180);
-        $this->assertQuote($this->quote($offer, ['sets' => 2]), 360, 60, 330);
+        $this->assertQuote($this->quote($offer), 180, 30, 150);
+        $this->assertQuote($this->quote($offer, ['sets' => 2]), 360, 60, 300);
     }
 
     public function test_buy_two_get_one_free_and_half_price()
@@ -111,11 +111,11 @@ class OfferTest extends TestCase
         $p = $this->product(100);
 
         $free = $this->buyXGetY(2, 1, [$p->id]);
-        $this->assertQuote($this->quote($free), 300, 100, 230);
-        $this->assertQuote($this->quote($free, ['sets' => 2]), 600, 200, 430);
+        $this->assertQuote($this->quote($free), 300, 100, 200);
+        $this->assertQuote($this->quote($free, ['sets' => 2]), 600, 200, 400);
 
         $half = $this->buyXGetY(2, 1, [$p->id], ['get_discount_percent' => 50]);
-        $this->assertQuote($this->quote($half), 300, 50, 280);
+        $this->assertQuote($this->quote($half), 300, 50, 250);
     }
 
     public function test_buy_x_with_a_different_gift_product()
@@ -126,7 +126,7 @@ class OfferTest extends TestCase
 
         $response = $this->quote($offer, ['sets' => 2]);
 
-        $this->assertQuote($response, 400, 0, 430);
+        $this->assertQuote($response, 400, 0, 400);
         $this->assertSame(4, $response->json('data.items.0.quantity'));
         $this->assertSame(['product_id' => $gift->id, 'quantity' => 2], array_intersect_key($response->json('data.gifts.0'), array_flip(['product_id', 'quantity'])));
     }
@@ -140,7 +140,7 @@ class OfferTest extends TestCase
 
         $this->quote($offer)->assertStatus(422)->assertJsonValidationErrors('product_id');
         $this->quote($offer, ['product_id' => $other->id])->assertStatus(422)->assertJsonValidationErrors('product_id');
-        $this->assertQuote($this->quote($offer, ['product_id' => $b->id]), 180, 60, 150);
+        $this->assertQuote($this->quote($offer, ['product_id' => $b->id]), 180, 60, 120);
     }
 
     public function test_sets_must_be_in_range()
@@ -232,7 +232,7 @@ class OfferTest extends TestCase
         $response = $this->buy($offer, ['sets' => 2]);
 
         $response->assertCreated()->assertJsonPath('data.offer.name_ar', 'باقة')->assertJsonPath('data.offer.sets', 2);
-        $this->assertEquals([600, 100, 30, 530], [
+        $this->assertEquals([600, 100, 0, 500], [
             $response->json('data.subtotal'), $response->json('data.offer_discount'),
             $response->json('data.shipping_cost'), $response->json('data.total_amount'),
         ]);
@@ -258,24 +258,24 @@ class OfferTest extends TestCase
         $this->assertSame(2, $giftLine['quantity']);
         $this->assertEquals(0, $giftLine['total']);
         $this->assertSame(3, $gift->fresh()->stock);
-        $this->assertEquals(430, $response->json('data.total_amount')); // gift ships free
+        $this->assertEquals(400, $response->json('data.total_amount')); // gift ships free
     }
 
     public function test_price_change_after_the_quote_is_not_charged_silently()
     {
         $p = $this->product(100);
         $offer = $this->bundle(250, [$p->id => 3]);
-        $shownTotal = $this->quote($offer)->json('data.total'); // 280
+        $shownTotal = $this->quote($offer)->json('data.total'); // 250
 
         $offer->update(['bundle_price' => 27000]); // admin edits meanwhile
 
         $this->buy($offer, ['expected_total' => $shownTotal])
             ->assertStatus(409)
             ->assertJsonPath('errors.code', 'price_changed')
-            ->assertJsonPath('errors.quote.total', 300);
+            ->assertJsonPath('errors.quote.total', 270);
         $this->assertSame(0, Order::count());
 
-        $this->buy($offer, ['expected_total' => 300])->assertCreated();
+        $this->buy($offer, ['expected_total' => 270])->assertCreated();
     }
 
     public function test_expected_total_is_required()
@@ -353,7 +353,7 @@ class OfferTest extends TestCase
             'payment_method' => 'cash', 'items' => [['product_id' => $p->id, 'quantity' => 3]],
         ])->assertCreated();
 
-        $this->assertEquals(330, $response->json('data.total_amount'));
+        $this->assertEquals(300, $response->json('data.total_amount'));
     }
 
     public function test_cart_checkout_guards_total_and_stock_across_duplicate_lines()
@@ -552,7 +552,7 @@ class OfferTest extends TestCase
         $this->assertSame(10000, $cart->items()->first()->price_snapshot, 'cart snapshot reset to the normal price');
         $this->assertSame(2, DB::table('product_bundle_offers')->count(), 'old table kept');
 
-        $this->assertQuote($this->quote($offer), 300, 50, 280);
+        $this->assertQuote($this->quote($offer), 300, 50, 250);
 
         $move->down();
         $this->assertSame(0, Offer::count());
