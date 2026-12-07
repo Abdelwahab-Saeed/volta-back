@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\Post;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,6 +44,7 @@ class AdminPagesTest extends TestCase
             route('admin.banners.create'),
             route('admin.posts.index'),
             route('admin.posts.create'),
+            route('admin.posts.edit', Post::create(['title_ar' => 'م', 'title_en' => 'P', 'description_ar' => 'و', 'description_en' => 'D'])),
             route('admin.distributor-requests.index'),
             route('admin.distributor-requests.create'),
             route('admin.users.index'),

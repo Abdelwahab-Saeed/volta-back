@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\SeoFields;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Services\ImageUploader;
@@ -25,6 +26,7 @@ class CategoryController extends Controller
     public function store(Request $request, ImageUploader $images)
     {
         $data = $request->validate([
+            ...SeoFields::RULES,
             'name_ar' => 'required|string|max:255',
             'name_en' => 'required|string|max:255',
             'description_ar' => 'nullable|string',
@@ -56,6 +58,7 @@ class CategoryController extends Controller
     public function update(Request $request, Category $category, ImageUploader $images)
     {
         $data = $request->validate([
+            ...SeoFields::RULES,
             'name_ar' => 'sometimes|required|string|max:255',
             'name_en' => 'sometimes|required|string|max:255',
             'description_ar' => 'nullable|string',

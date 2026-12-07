@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\SeoFields;
 use App\Support\Money;
 use App\Http\Controllers\Admin\Concerns\ManagesUploads;
 use App\Http\Controllers\Admin\Concerns\ReadsListFilters;
@@ -54,6 +55,7 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         $request->validate([
+            ...SeoFields::RULES,
             'category_id' => 'required|exists:categories,id',
             'name_ar' => 'required|string|max:255',
             'name_en' => 'required|string|max:255',
@@ -95,6 +97,7 @@ class ProductController extends Controller
     public function update(Request $request, Product $product)
     {
         $request->validate([
+            ...SeoFields::RULES,
             'category_id' => 'sometimes|exists:categories,id',
             'name_ar' => 'sometimes|required|string|max:255',
             'name_en' => 'sometimes|required|string|max:255',

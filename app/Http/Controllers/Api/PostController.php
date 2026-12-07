@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\SeoFields;
 use App\Http\Controllers\Controller;
 use App\Models\Post;
 use App\Services\ImageUploader;
@@ -40,6 +41,7 @@ class PostController extends Controller
     public function store(Request $request, ImageUploader $images)
     {
         $validated = $request->validate([
+            ...SeoFields::RULES,
             'title_ar' => 'required|string|max:255',
             'title_en' => 'required|string|max:255',
             'description_ar' => 'required|string',
@@ -70,6 +72,7 @@ class PostController extends Controller
     public function update(Request $request, Post $post, ImageUploader $images)
     {
         $validated = $request->validate([
+            ...SeoFields::RULES,
             'title_ar' => 'sometimes|required|string|max:255',
             'title_en' => 'sometimes|required|string|max:255',
             'description_ar' => 'sometimes|required|string',

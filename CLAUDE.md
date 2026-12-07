@@ -38,6 +38,13 @@ Read `docs/offers-and-money.md` for the full history and reasoning behind money,
   Only **Purchase** is sent from the server, with `event_id` = order id (the storefront uses the same `eventID`).
   Don't add server copies of PageView/ViewContent/AddToCart: the Conversions API Gateway set up in Meta already
   copies browser events, and a server copy with a different id is counted twice.
+- **SEO fields** on products, categories and posts: `slug` (`HasSlug` fills it from the English name, else the
+  transliterated Arabic one, when left empty) and translatable `meta_title` / `meta_description`. Validation is shared
+  through `SeoFields::RULES`; the admin form part is `admin/partials/seo-fields`. The storefront builds URLs as
+  `/{type}/{id}-{slug}` and finds records by id only, so changing a slug never breaks a link. Resources send `slug`,
+  the meta fields and `updated_at` (the sitemap's `lastmod`). Long texts typed in the admin (descriptions, article
+  content) use the storefront's light format (`##` headings, `-` lists, `**bold**`, links), explained by
+  `admin/partials/formatting-hint`; don't add a rich-text editor that stores HTML.
 - The admin dashboard is Arabic-only; API texts follow `Accept-Language` (`SetLocale` middleware).
 - Admin UI: Tailwind Play CDN (no build step). The design system (brand colours, Cairo font, `.card`, `.btn-*`,
   `.input`, `.data-table`, `.badge-*`...) lives in `resources/views/admin/partials/head.blade.php`; icons are

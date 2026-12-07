@@ -1,7 +1,8 @@
 {{--
     Arabic + English inputs for one translatable field ({field}_ar / {field}_en), side by side on wide screens.
     Params: $field ('name' | 'title' | 'description' ...), $model (nullable, for edit forms),
-            $textarea (bool, default false), $rows (int, default 4), $stacked (bool: one above the other, for narrow columns).
+            $textarea (bool, default false), $rows (int, default 4), $stacked (bool: one above the other, for narrow columns),
+            $hint (optional text under both inputs).
 --}}
 @php($textarea = $textarea ?? false)
 <div class="grid gap-4 {{ ($stacked ?? false) ? '' : ($textarea ? 'lg:grid-cols-2' : 'sm:grid-cols-2') }}">
@@ -24,4 +25,7 @@
             @enderror
         </div>
     @endforeach
+    @isset($hint)
+        <p class="hint {{ ($stacked ?? false) ? '' : ($textarea ? 'lg:col-span-2' : 'sm:col-span-2') }} -mt-2">{!! $hint !!}</p>
+    @endisset
 </div>

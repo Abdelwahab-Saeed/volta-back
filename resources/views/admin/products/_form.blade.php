@@ -29,7 +29,10 @@
                 @error('category_id')<p class="field-error">{{ $message }}</p>@enderror
             </div>
 
-            @include('admin.partials.translatable-field', ['field' => 'description', 'model' => $product, 'textarea' => true, 'rows' => 6])
+            @include('admin.partials.translatable-field', [
+                'field' => 'description', 'model' => $product, 'textarea' => true, 'rows' => 6,
+                'hint' => view('admin.partials.formatting-hint')->render(),
+            ])
         </section>
 
         <section class="card p-6 space-y-5">
@@ -56,6 +59,10 @@
                 </div>
                 @error('preview_url')<p class="field-error">{{ $message }}</p>@enderror
             </div>
+        </section>
+
+        <section class="card p-6">
+            @include('admin.partials.seo-fields', ['model' => $product, 'path' => 'product', 'nameField' => 'name'])
         </section>
     </div>
 
