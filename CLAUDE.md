@@ -45,6 +45,11 @@ Read `docs/offers-and-money.md` for the full history and reasoning behind money,
   the meta fields and `updated_at` (the sitemap's `lastmod`). Long texts typed in the admin (descriptions, article
   content) use the storefront's light format (`##` headings, `-` lists, `**bold**`, links), explained by
   `admin/partials/formatting-hint`; don't add a rich-text editor that stores HTML.
+- **Settings** are key/value rows (`settings` table) sent as one object by `GET /api/settings`. The store's contact
+  details (`phone`, `whatsapp`, `email`) live there, are required in the admin form and are cleaned by
+  `ContactNumber::normalize()` (Arabic digits, spaces, dashes) before validation. They are stored as typed in Egypt
+  (`01287484676`); the storefront builds the `tel:` / `wa.me` links. A new setting needs a migration that inserts
+  its row only when missing (never overwrite what an admin saved) and a field in `admin/settings/index`.
 - The admin dashboard is Arabic-only; API texts follow `Accept-Language` (`SetLocale` middleware).
 - Admin UI: Tailwind Play CDN (no build step). The design system (brand colours, Cairo font, `.card`, `.btn-*`,
   `.input`, `.data-table`, `.badge-*`...) lives in `resources/views/admin/partials/head.blade.php`; icons are
