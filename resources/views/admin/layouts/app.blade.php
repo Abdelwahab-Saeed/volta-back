@@ -375,7 +375,12 @@
 
         // Image inputs (partials/image-upload): preview the picked file before the form is sent.
         // A cancelled picker, a refused file or undo=true clears the pick and shows the current image again.
-        function pickImage(input, undo = false) {
+        //
+        // Whether the file is an image is decided by decoding it, not by file.type: the browser guesses that
+        // from the extension, and leaves it empty for files with no or an unusual extension (saved from
+        // WhatsApp or a browser, AI-generated images, some Android gallery apps). Those were refused here
+        // even though the server, which reads the file's content, accepts them.
+        async function pickImage(input, undo = false) {
             const el = suffix => document.getElementById(input.id + '-' + suffix);
             const preview = el('preview');
             const error = el('pick-error');
@@ -383,11 +388,19 @@
             const maxKb = Number(input.dataset.maxKb || 0);
 
             let problem = '';
-            if (file && !file.type.startsWith('image/')) {
-                problem = 'الملف المختار ليس صورة، اختر ملف صورة.';
-            } else if (file && maxKb && file.size > maxKb * 1024) {
+            // The formats the server's "image" rule accepts. An empty type is left to the decode check and the server.
+            const serverTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/webp'];
+            if (file && maxKb && file.size > maxKb * 1024) {
                 problem = `حجم الصورة ${(file.size / 1048576).toFixed(1)}MB أكبر من الحد المسموح (${Math.round(maxKb / 1024)}MB)، اختر صورة أصغر.`;
+            } else if (file && file.type && file.type.startsWith('image/') && !serverTypes.includes(file.type)) {
+                problem = `صيغة الصورة (${file.type.replace('image/', '').toUpperCase()}) غير مدعومة. استخدم صورة بصيغة JPG أو PNG أو WebP.`;
+            } else if (file && !(await canDecodeImage(file))) {
+                problem = /\.(heic|heif)$/i.test(file.name)
+                    ? 'صيغة HEIC (صور الآيفون) غير مدعومة. احفظ الصورة بصيغة JPG أو PNG ثم اخترها.'
+                    : 'تعذّر قراءة الملف كصورة. استخدم صورة بصيغة JPG أو PNG أو WebP.';
             }
+            // Another pick may have happened while this one was being decoded.
+            if (!undo && input.files?.[0] !== file) return;
             error.textContent = problem;
             error.classList.toggle('hidden', !problem);
 
@@ -405,6 +418,17 @@
             el('filename').textContent = picked ? `${file.name} — ${(file.size / 1048576).toFixed(1)}MB` : '';
             el('filename').classList.toggle('hidden', !picked);
             el('undo').classList.toggle('hidden', !picked);
+        }
+
+        // True when the browser can decode the file as an image (the same check the preview depends on).
+        function canDecodeImage(file) {
+            return new Promise(resolve => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => { URL.revokeObjectURL(url); resolve(img.naturalWidth > 0); };
+                img.onerror = () => { URL.revokeObjectURL(url); resolve(false); };
+                img.src = url;
+            });
         }
 
         // Previews with data-size="1600x600": warn when the image has another shape, so it will be cropped.
