@@ -29,20 +29,34 @@ class ProductController extends Controller
             $query->whereTranslationLike(['name', 'description'], $request->search);
         }
 
-        if ($request->filled('min_price')) {
-            $query->where('price', '>=', Money::fromPounds($request->min_price));
+        // The prices of what the other filters leave, for the storefront's price slider. Taken before the
+        // price filter, so the slider keeps its full range while the customer narrows it.
+        $priceRange = $this->priceRange($query);
+
+        // Prices are compared after discount: the price on the product card.
+        $final = Product::FINAL_PRICE_SQL;
+
+        if ($request->filled('min_price') && is_numeric($request->min_price)) {
+            $query->whereRaw("{$final} >= ?", [Money::fromPounds($request->min_price)]);
         }
 
-        if ($request->filled('max_price')) {
-            $query->where('price', '<=', Money::fromPounds($request->max_price));
+        if ($request->filled('max_price') && is_numeric($request->max_price)) {
+            $query->whereRaw("{$final} <= ?", [Money::fromPounds($request->max_price)]);
         }
 
-        $sort = $request->get('sort', 'desc');
+        // sort=asc|desc: by price, as the customer picked. Anything else (or none): the order set in the
+        // dashboard (Product::inDisplayOrder), which the storefront shows by default.
+        $sort = $request->get('sort');
         $limit = $request->get('limit', 10);
+
+        if (in_array($sort, ['asc', 'desc'], true)) {
+            $query->orderByRaw("{$final} {$sort}")->orderByDesc('id');
+        } else {
+            $query->inDisplayOrder();
+        }
 
         $products = $query
             ->with(['features', 'extraImages'])
-            ->orderBy('price', $sort)
             ->paginate($limit);
 
         // Transform using Resource
@@ -60,7 +74,29 @@ class ProductController extends Controller
                 'has_next'     => $products->hasMorePages(),
                 'has_prev'     => $products->currentPage() > 1,
             ],
+            'price_range' => $priceRange,
         ], __('api.products_fetched'));
+    }
+
+    /**
+     * Lowest and highest price after discount, in whole pounds (rounded outwards so every product fits),
+     * or null when nothing matches.
+     */
+    private function priceRange($query): ?array
+    {
+        $final = Product::FINAL_PRICE_SQL;
+        $row = (clone $query)->toBase()
+            ->selectRaw("MIN({$final}) as min_price, MAX({$final}) as max_price")
+            ->first();
+
+        if ($row?->min_price === null) {
+            return null;
+        }
+
+        return [
+            'min' => (int) floor($row->min_price / 100),
+            'max' => (int) ceil($row->max_price / 100),
+        ];
     }
 
     // SHOW

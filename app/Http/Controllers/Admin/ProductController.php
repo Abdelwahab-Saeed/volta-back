@@ -18,6 +18,9 @@ class ProductController extends Controller
     // The list marks stock at or below this as "only N left"
     public const LOW_STOCK = 5;
 
+    /** Display order: smallest first on the storefront; empty puts the product after the ordered ones. */
+    private const ORDER_RULE = 'nullable|integer|min:0|max:100000';
+
     public function index(Request $request)
     {
         // All categories, including switched-off ones, so their products can still be found
@@ -39,7 +42,8 @@ class ProductController extends Controller
                 'low' => $query->whereBetween('stock', [1, self::LOW_STOCK]),
                 'out' => $query->where('stock', '<=', 0),
             })
-            ->latest()
+            // Same order as the storefront, so the list shows what customers see
+            ->inDisplayOrder()
             ->paginate(15)
             ->withQueryString();
 
@@ -70,7 +74,8 @@ class ProductController extends Controller
             'image' => 'nullable|image|max:10240',
             'preview_url' => 'nullable|url',
             'status' => 'boolean',
-        ]);
+            'product_order' => self::ORDER_RULE,
+        ], [], ['product_order' => 'ترتيب العرض']);
 
         $data = $this->productData($request);
         $data['status'] = $request->has('status');
@@ -112,7 +117,8 @@ class ProductController extends Controller
             'image' => 'nullable|image|max:10240',
             'preview_url' => 'nullable|url',
             'status' => 'sometimes|boolean',
-        ]);
+            'product_order' => self::ORDER_RULE,
+        ], [], ['product_order' => 'ترتيب العرض']);
 
         $data = $this->productData($request);
         $data['status'] = $request->has('status');
@@ -122,6 +128,16 @@ class ProductController extends Controller
         $product->update($data);
 
         return redirect()->route('admin.products.index')->with('success', 'تم تحديث المنتج بنجاح.');
+    }
+
+    /** Saves the display order from the products list (the small form in the "الترتيب" column). */
+    public function updateOrder(Request $request, Product $product)
+    {
+        $request->validate(['product_order' => self::ORDER_RULE], [], ['product_order' => 'ترتيب العرض']);
+
+        $product->update(['product_order' => $request->product_order]);
+
+        return back()->with('success', 'تم تحديث ترتيب المنتج.');
     }
 
     public function destroy(Product $product)
