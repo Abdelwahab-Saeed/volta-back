@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\SeoFields;
 use App\Http\Controllers\Admin\Concerns\ManagesUploads;
 use App\Http\Controllers\Controller;
 use App\Models\Post;
@@ -34,6 +35,7 @@ class PostController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
+            ...SeoFields::RULES,
             'title_ar' => 'required|string|max:255',
             'title_en' => 'required|string|max:255',
             'description_ar' => 'required|string',
@@ -62,6 +64,7 @@ class PostController extends Controller
     public function update(Request $request, Post $post)
     {
         $validated = $request->validate([
+            ...SeoFields::RULES,
             'title_ar' => 'required|string|max:255',
             'title_en' => 'required|string|max:255',
             'description_ar' => 'required|string',

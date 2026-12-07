@@ -4,13 +4,14 @@ namespace App\Models;
 
 use App\Casts\MoneyCast;
 use App\Support\Money;
+use App\Traits\HasSlug;
 use App\Traits\HasTranslations;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 class Product extends Model
 {
-    use HasFactory, HasTranslations, SoftDeletes;
+    use HasFactory, HasSlug, HasTranslations, SoftDeletes;
 
     protected $fillable = [
         'category_id',
@@ -27,9 +28,17 @@ class Product extends Model
         'image',
         'preview_url',
         'status',
+        'slug',
+        'meta_title_ar',
+        'meta_title_en',
+        'meta_description_ar',
+        'meta_description_en',
     ];
 
-    protected array $translatable = ['name', 'description'];
+    protected array $translatable = ['name', 'description', 'meta_title', 'meta_description'];
+
+    /** Columns the URL slug is made from, English first (HasSlug). */
+    protected array $slugSources = ['name_en', 'name_ar'];
 
     // Pre-piasters backup columns, removed by the drop_legacy_money_columns migration.
     protected $hidden = ['price_legacy', 'discount_price_legacy', 'cost_price_legacy', 'shipping_cost_legacy'];

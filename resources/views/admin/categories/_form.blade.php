@@ -3,7 +3,10 @@
 <div class="space-y-6">
     @include('admin.partials.translatable-field', ['field' => 'name', 'model' => $category])
 
-    @include('admin.partials.translatable-field', ['field' => 'description', 'model' => $category, 'textarea' => true])
+    @include('admin.partials.translatable-field', [
+        'field' => 'description', 'model' => $category, 'textarea' => true,
+        'hint' => 'فقرة قصيرة تظهر أعلى صفحة القسم في المتجر وتساعد جوجل يفهم القسم (مثلاً: لمين يناسب، والفرق بينه وبين الأقسام القريبة).',
+    ])
 
     @include('admin.partials.image-upload', [
         'name' => 'image',
@@ -28,5 +31,9 @@
                 <span class="text-sm font-bold text-slate-700">تفعيل القسم</span>
             </label>
         </div>
+    </div>
+
+    <div class="border-t border-slate-100 pt-6">
+        @include('admin.partials.seo-fields', ['model' => $category, 'path' => 'category', 'nameField' => 'name'])
     </div>
 </div>
