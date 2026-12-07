@@ -34,7 +34,7 @@
                 <span class="text-sm font-bold text-navy-900">{{ $currentUrl ? 'اختر صورة جديدة للاستبدال' : 'اضغط لاختيار صورة' }}</span>
                 <span id="{{ $name }}-filename" class="text-xs font-semibold text-brand-700 hidden" dir="ltr"></span>
                 @isset($hint)<span class="text-xs text-slate-500">{{ $hint }}</span>@endisset
-                <input id="{{ $name }}" name="{{ $name }}" type="file" class="sr-only" accept="{{ $accept ?? 'image/png,image/jpeg,image/webp,image/gif' }}"
+                <input id="{{ $name }}" name="{{ $name }}" type="file" class="sr-only" accept="{{ $accept ?? 'image/*' }}"
                     data-max-kb="{{ $maxKb ?? 10240 }}" onchange="pickImage(this)">
             </label>
             <p id="{{ $name }}-pick-error" class="field-error hidden mt-0" role="alert"></p>
@@ -47,4 +47,11 @@
     @error($name)
         <p class="field-error">{{ $message }}</p>
     @enderror
+    {{-- Browsers never refill a file input, so after an error in another field a picked image is gone. --}}
+    @if ($errors->any() && ! $errors->has($name))
+        <p class="mt-2 flex items-start gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            <x-admin.icon name="warning" class="w-4 h-4 shrink-0" />
+            <span>لم يُحفظ النموذج بسبب خطأ في حقل آخر (موضح أعلى الصفحة). إن كنت اخترت صورة جديدة فاخترها مرة أخرى قبل الحفظ.</span>
+        </p>
+    @endif
 </div>
