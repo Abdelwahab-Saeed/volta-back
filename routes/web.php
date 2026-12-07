@@ -37,6 +37,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::resource('categories', CategoryController::class);
     Route::put('categories/{category}/update-order', [CategoryController::class, 'updateOrder'])->name('categories.update-order');
     Route::resource('products', ProductController::class);
+    Route::put('products/{product}/update-order', [ProductController::class, 'updateOrder'])->name('products.update-order');
     Route::resource('users', UserController::class);
     Route::resource('orders', OrderController::class)->only(['index', 'show', 'update']);
     Route::resource('coupons', CouponController::class);

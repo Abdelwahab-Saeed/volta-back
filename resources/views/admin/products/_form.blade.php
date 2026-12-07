@@ -121,6 +121,15 @@
                 <input type="number" name="stock" id="stock" value="{{ old('stock', $product ? $product->stock : 0) }}" class="input tabular-nums @error('stock') input-error @enderror">
                 @error('stock')<p class="field-error">{{ $message }}</p>@enderror
             </div>
+            <div>
+                <label for="product_order" class="label">ترتيب العرض (اختياري)</label>
+                <input type="number" name="product_order" id="product_order" min="0" value="{{ old('product_order', $product?->product_order) }}" placeholder="مثال: 1" class="input tabular-nums @error('product_order') input-error @enderror">
+                @error('product_order')
+                    <p class="field-error">{{ $message }}</p>
+                @else
+                    <p class="hint">الأصغر يظهر أولاً في المتجر، والمنتج بدون ترتيب يظهر بعد المرتّبة (الأحدث أولاً).</p>
+                @enderror
+            </div>
             <label class="switch">
                 <input type="checkbox" name="status" id="status" value="1" class="peer sr-only" {{ $product ? ($product->status ? 'checked' : '') : 'checked' }}>
                 <span class="switch-track"></span>

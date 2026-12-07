@@ -33,6 +33,7 @@
                         <th>السعر</th>
                         <th>التكلفة</th>
                         <th>المخزون</th>
+                        <th class="!px-2 text-center">الترتيب</th>
                         <th>الحالة</th>
                         <th class="text-left">الإجراءات</th>
                     </tr>
@@ -41,7 +42,7 @@
                     @foreach($products as $product)
                     <tr>
                         <td>
-                            <a href="{{ route('admin.products.show', $product) }}" class="flex items-center gap-3 group min-w-[14rem]">
+                            <a href="{{ route('admin.products.show', $product) }}" class="flex items-center gap-3 group min-w-[11rem]">
                                 @if($product->image)
                                     <img class="thumb" src="{{ asset('storage/' . $product->image) }}" alt="">
                                 @else
@@ -66,6 +67,13 @@
                             @else
                                 <span class="font-bold text-slate-700 tabular-nums">{{ $product->stock }}</span> <span class="text-xs text-slate-400">قطعة</span>
                             @endif
+                        </td>
+                        <td class="!px-2">
+                            <form action="{{ route('admin.products.update-order', $product) }}" method="POST">
+                                @csrf
+                                @method('PUT')
+                                <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" name="product_order" value="{{ $product->product_order }}" placeholder="—" onchange="this.form.requestSubmit()" aria-label="ترتيب {{ $product->name }}" title="اكتب الرقم واضغط Enter للحفظ" class="input h-9 w-16 text-center tabular-nums px-2">
+                            </form>
                         </td>
                         <td>
                             <span class="{{ $product->status ? 'badge-success' : 'badge-neutral' }} badge-dot">{{ $product->status ? 'متاح' : 'متوقف' }}</span>

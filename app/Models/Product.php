@@ -28,6 +28,7 @@ class Product extends Model
         'image',
         'preview_url',
         'status',
+        'product_order',
         'slug',
         'meta_title_ar',
         'meta_title_en',
@@ -50,8 +51,9 @@ class Product extends Model
         'cost_price' => MoneyCast::class,
         'shipping_cost' => MoneyCast::class,
         'status' => 'boolean',
+        'product_order' => 'integer',
     ];
-    
+
     protected $appends = ['final_price'];
 
 
@@ -72,6 +74,17 @@ class Product extends Model
     }
 
     /**
+     * The order the dashboard set (product_order, smallest first), then products without one, newest
+     * first. The id makes the order total, so pages of a paginated list never repeat or skip a product.
+     */
+    public function scopeInDisplayOrder($query)
+    {
+        return $query->orderByRaw('product_order IS NULL, product_order ASC')
+            ->latest()
+            ->orderByDesc('id');
+    }
+
+    /**
      * The same rule as scopeVisible(), for a product already loaded (possibly with trashed ones).
      */
     public function isSellable(): bool
@@ -82,6 +95,12 @@ class Product extends Model
     /**
      * Selling price in piasters.
      */
+    /**
+     * getFinalPriceAttribute() in SQL (piasters), so the storefront filters and sorts by the price the
+     * customer actually sees. Keep the two in step.
+     */
+    public const FINAL_PRICE_SQL = '(CASE WHEN discount_price > 0 THEN discount_price ELSE price END)';
+
     public function getFinalPriceAttribute(): ?int
     {
         if ($this->discount_price > 0) {

@@ -25,6 +25,11 @@ Read `docs/offers-and-money.md` for the full history and reasoning behind money,
 - **The storefront only shows and sells visible products**: `Product::visible()` in queries, `isSellable()` on a loaded
   model (switched on, not deleted, in a switched-on category that is not deleted). Every public product, wishlist,
   comparison, cart and checkout path goes through them; cart responses use `Cart::loadAvailableItems()`.
+- **Display order**: products have an optional `product_order` (like `category_order`), set in the admin list or form.
+  Lists use `Product::inDisplayOrder()` (ordered first, smallest first; then newest; then id, so pages are stable).
+  `GET /api/products` uses it unless `sort=asc|desc` asks for price. Price sorting and the `min_price`/`max_price`
+  filter use the price the customer pays (`Product::FINAL_PRICE_SQL`, same rule as `final_price`), and the response
+  carries `price_range` (min/max before the price filter) for the storefront's slider.
 - **Nothing is deleted for real**: every model uses `SoftDeletes`, except the cart, wishlist and comparison rows
   (a customer's current picks). A delete keeps the row's uploaded files. Relations an order reads (`Order::user()`,
   `Order::offer()`, `OrderItem::product()`) use `withTrashed()`. `coupons.code` and `users.email` are unique only among
