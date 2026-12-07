@@ -86,6 +86,9 @@ class SettingLocationTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('admin.settings.store'), [
+                'phone' => '01222245464',
+                'whatsapp' => '01287484676',
+                'email' => 'info@volta-eg.com',
                 'location_ar' => 'الجيزة، مصر',
                 'location_en' => 'Giza, Egypt',
             ])
