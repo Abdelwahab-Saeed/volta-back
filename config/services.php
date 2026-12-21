@@ -38,5 +38,7 @@ return [
     'meta' => [
         'pixel_id' => env('META_PIXEL_ID'),
         'access_token' => env('META_ACCESS_TOKEN'),
+        // Storefront address used for product links in the catalog feed (/api/feeds/meta-catalog.xml).
+        'catalog_site_url' => env('META_CATALOG_SITE_URL', env('FRONTEND_URL', 'http://localhost:5173')),
     ],
 ];

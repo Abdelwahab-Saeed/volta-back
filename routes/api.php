@@ -25,6 +25,9 @@ Route::get('/products/best-selling', [ProductController::class, 'bestSelling']);
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{product}', [ProductController::class, 'show']);
 
+// META CATALOG FEED (product ids match the Pixel's content_ids)
+Route::get('/feeds/meta-catalog.xml', App\Http\Controllers\Feed\MetaCatalogFeedController::class);
+
 // BANNERS
 Route::get('/banners', [App\Http\Controllers\Api\BannerController::class, 'index']);
 
