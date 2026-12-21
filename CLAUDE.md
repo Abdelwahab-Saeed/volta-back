@@ -43,6 +43,9 @@ Read `docs/offers-and-money.md` for the full history and reasoning behind money,
   Only **Purchase** is sent from the server, with `event_id` = order id (the storefront uses the same `eventID`).
   Don't add server copies of PageView/ViewContent/AddToCart: the Conversions API Gateway set up in Meta already
   copies browser events, and a server copy with a different id is counted twice.
+- **Meta catalog feed**: `GET /api/feeds/meta-catalog.xml` (`?lang=en` for English), built live from the DB by
+  `Feed\MetaCatalogFeedController`. It lists only `Product::visible()`, and `g:id` = product id, the same value as the
+  Pixel's and the server Purchase's `content_ids`: keep them in step. Product links use `META_CATALOG_SITE_URL`.
 - **SEO fields** on products, categories and posts: `slug` (`HasSlug` fills it from the English name, else the
   transliterated Arabic one, when left empty) and translatable `meta_title` / `meta_description`. Validation is shared
   through `SeoFields::RULES`; the admin form part is `admin/partials/seo-fields`. The storefront builds URLs as
