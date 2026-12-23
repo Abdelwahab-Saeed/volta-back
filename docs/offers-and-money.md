@@ -387,7 +387,7 @@ php artisan migrate:fresh --seed
 
 | الصفحة | اللي بتعمله |
 |---|---|
-| الرئيسية (`HomeOffersSection`) وصفحة العروض (`/offers`) | بتعرض `display.summary` و`display.type_label` والأسعار من الـ API، وبتجيب تاني لما اللغة تتغير |
+| الرئيسية (`HomeOffersSection`) وصفحة العروض (`/offers`) | بتعرض `display.summary` والأسعار من الـ API (`display.type_label` مش بيظهر للعميل بطلب صاحب المتجر)، وبتجيب تاني لما اللغة تتغير |
 | صفحة العرض (`/offers/:id`) | اختيار المنتج وعدد المرات **في الـ URL** (`?sets=2&product_id=5`)، والأسعار من الـ quote، وزرار "اشترِ الآن" بيروح لصفحة دفع العرض من غير ما يلمس السلة |
 | دفع العرض (`/checkout/offer/:id`) | الـ quote، وفورم التوصيل المشترك، و`expected_total`، و`Idempotency-Key` محفوظ في `sessionStorage` (عشان الـ refresh بعد timeout ما يعملش أوردر مكرر)، وبيتعامل مع 409 (السعر الجديد والعميل يأكد) ومع 422 (السبب)، وبعد النجاح `replace` لـ `/orders` أو للرئيسية لو زائر |
 | الدفع العادي (`/checkout`) | رجع زي `main` من غير أي كود عروض. فورم التوصيل بقى component مشترك (`components/checkout`) |

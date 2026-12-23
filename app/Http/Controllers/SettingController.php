@@ -14,7 +14,8 @@ class SettingController extends Controller
 
     public function index()
     {
-        $settings = Setting::all()->pluck('value', 'key');
+        // The About page's long texts have their own endpoint (GET /api/about); every page loads settings.
+        $settings = Setting::whereNotIn('key', \App\Http\Controllers\Admin\AboutPageController::KEYS)->pluck('value', 'key');
 
         // Expose each translatable setting in the request language (falling
         // back to the other one) next to its _ar / _en values.

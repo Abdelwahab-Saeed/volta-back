@@ -18,6 +18,8 @@ return [
     'role_en' => 'Job title (English)',
     'bio_ar' => 'Bio (Arabic)',
     'bio_en' => 'Bio (English)',
+    'about_content_ar' => 'Content (Arabic)',
+    'about_content_en' => 'Content (English)',
     'save' => 'Save',
     'cancel' => 'Cancel',
 ];
