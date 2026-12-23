@@ -38,6 +38,7 @@ class AdminPagesTest extends TestCase
             route('admin.categories.edit', $category),
             route('admin.offers.index'),
             route('admin.offers.create'),
+            route('admin.about-page.edit'),
             route('admin.coupons.index'),
             route('admin.coupons.create'),
             route('admin.banners.index'),

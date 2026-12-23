@@ -31,5 +31,6 @@ return [
     'partners_fetched' => 'تم جلب الشركاء والعملاء بنجاح',
     'certificates_fetched' => 'تم جلب الشهادات بنجاح',
     'team_fetched' => 'تم جلب فريق العمل بنجاح',
+    'about_fetched' => 'تم جلب صفحة من نحن بنجاح',
     'distributor_request_received' => 'تم استلام طلبك، وسيتواصل معك فريق فولتا قريباً',
 ];

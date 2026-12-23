@@ -10,6 +10,8 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 // SETTINGS
 Route::get('/settings', [App\Http\Controllers\SettingController::class, 'index']);
+// ABOUT US page (image + text written in the admin)
+Route::get('/about', [App\Http\Controllers\Api\AboutPageController::class, 'show']);
 
 // CHECKOUT
 Route::post('/checkout', [App\Http\Controllers\Api\CheckoutController::class, 'store']);

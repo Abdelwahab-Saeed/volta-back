@@ -49,7 +49,10 @@ Read `docs/offers-and-money.md` for the full history and reasoning behind money,
   `/{type}/{id}-{slug}` and finds records by id only, so changing a slug never breaks a link. Resources send `slug`,
   the meta fields and `updated_at` (the sitemap's `lastmod`). Long texts typed in the admin (descriptions, article
   content) use the storefront's light format (`##` headings, `-` lists, `**bold**`, links), explained by
-  `admin/partials/formatting-hint`; don't add a rich-text editor that stores HTML.
+  `admin/partials/formatting-hint`; don't add a rich-text editor that stores HTML. The editor for these fields is
+  `admin/partials/rich-text-editor` (toolbar + preview that only writes that format): pass `'rich' => true` to
+  `translatable-field`. Offer descriptions and the About page (`admin/about-page`, settings rows `about_*`,
+  `GET /api/about`, left out of `/api/settings`) use it too.
 - **Settings** are key/value rows (`settings` table) sent as one object by `GET /api/settings`. The store's contact
   details (`phone`, `whatsapp`, `email`) live there, are required in the admin form and are cleaned by
   `ContactNumber::normalize()` (Arabic digits, spaces, dashes) before validation. They are stored as typed in Egypt

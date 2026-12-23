@@ -30,7 +30,7 @@
             </div>
 
             @include('admin.partials.translatable-field', [
-                'field' => 'description', 'model' => $product, 'textarea' => true, 'rows' => 6,
+                'field' => 'description', 'model' => $product, 'textarea' => true, 'rows' => 6, 'rich' => true,
                 'hint' => view('admin.partials.formatting-hint')->render(),
             ])
         </section>

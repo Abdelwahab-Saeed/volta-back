@@ -4,7 +4,7 @@
     @include('admin.partials.translatable-field', ['field' => 'title', 'model' => $post])
 
     @include('admin.partials.translatable-field', [
-        'field' => 'description', 'model' => $post, 'textarea' => true, 'rows' => 12,
+        'field' => 'description', 'model' => $post, 'textarea' => true, 'rows' => 12, 'rich' => true,
         'hint' => view('admin.partials.formatting-hint')->render(),
     ])
 

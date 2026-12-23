@@ -27,15 +27,12 @@
             <label for="offer-name-en" class="label required">اسم العرض (إنجليزي)</label>
             <input id="offer-name-en" type="text" name="name_en" value="{{ old('name_en', $offer->name_en) }}" dir="ltr" class="input text-left @error('name_en') input-error @enderror" required>
         </div>
-        <div>
-            <label for="offer-desc-ar" class="label">الوصف (عربي)</label>
-            <textarea id="offer-desc-ar" name="description_ar" rows="3" class="input resize-none">{{ old('description_ar', $offer->description_ar) }}</textarea>
-        </div>
-        <div>
-            <label for="offer-desc-en" class="label">الوصف (إنجليزي)</label>
-            <textarea id="offer-desc-en" name="description_en" rows="3" dir="ltr" class="input text-left resize-none">{{ old('description_en', $offer->description_en) }}</textarea>
-        </div>
     </div>
+
+    @include('admin.partials.translatable-field', [
+        'field' => 'description', 'model' => $offer, 'textarea' => true, 'rows' => 7, 'rich' => true,
+        'hint' => view('admin.partials.formatting-hint')->render(),
+    ])
 
     @include('admin.partials.image-upload', [
         'name' => 'image',

@@ -34,6 +34,7 @@
             ['label' => 'الشركاء والعملاء', 'route' => 'admin.partners.index', 'active' => 'admin.partners.*', 'icon' => 'handshake'],
             ['label' => 'الشهادات', 'route' => 'admin.certificates.index', 'active' => 'admin.certificates.*', 'icon' => 'badge'],
             ['label' => 'فريق العمل', 'route' => 'admin.team-members.index', 'active' => 'admin.team-members.*', 'icon' => 'team'],
+            ['label' => 'صفحة من نحن', 'route' => 'admin.about-page.edit', 'active' => 'admin.about-page.*', 'icon' => 'info'],
         ],
         'الإدارة' => [
             ['label' => 'المستخدمون', 'route' => 'admin.users.index', 'active' => 'admin.users.*', 'icon' => 'users'],
