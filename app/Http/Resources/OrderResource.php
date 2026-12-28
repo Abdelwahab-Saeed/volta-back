@@ -8,6 +8,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class OrderResource extends JsonResource
 {
+    /** Where to pay an online order that was just placed (PaymentService::forClient). */
+    public ?array $payment = null;
+
     /**
      * Transform the resource into an array.
      *
@@ -27,6 +30,10 @@ class OrderResource extends JsonResource
             'address_line' => $this->address_line,
             'status' => $this->status,
             'payment_method' => $this->payment_method,
+            'payment_status' => $this->payment_status ?? 'cod',
+            'payment' => $this->when($this->payment !== null, $this->payment),
+            // Lets the customer's order list continue an unpaid payment
+            'payment_reference' => $this->whenLoaded('latestPayment', fn () => $this->latestPayment?->reference),
             'notes' => $this->notes,
             'subtotal' => (float) Money::toPounds($this->subtotal),
             'shipping_cost' => (float) Money::toPounds($this->shipping_cost),

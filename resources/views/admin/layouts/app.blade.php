@@ -7,7 +7,7 @@
 @php
     $admin = auth()->user();
     $unreadCount = $admin->unreadNotifications->count();
-    $pendingOrders = \App\Models\Order::where('status', \App\Enums\OrderStatus::PENDING->value)->count();
+    $pendingOrders = \App\Models\Order::confirmed()->where('status', \App\Enums\OrderStatus::PENDING->value)->count();
     $newDistributorRequests = \App\Models\DistributorRequest::where('status', 'new')->count();
 
     // One list drives the sidebar and the quick search (Ctrl+K).
@@ -257,6 +257,18 @@
                 </span>
                 <p class="flex-1 pt-1.5 text-sm font-bold text-navy-900">{{ session('success') }}</p>
                 <button type="button" onclick="hideToast()" class="icon-btn w-8 h-8" aria-label="إغلاق">
+                    <x-admin.icon name="x" class="w-4 h-4" />
+                </button>
+            </div>
+        </div>
+    @endif
+
+    {{-- A refused action. Stays until closed. --}}
+    @if(session('error'))
+        <div class="fixed top-20 left-4 right-4 sm:right-auto sm:w-96 z-[90]" role="alert">
+            <div class="card shadow-pop flex items-start gap-3 p-4 border-red-200">
+                <p class="flex-1 pt-1.5 text-sm font-bold text-red-700">{{ session('error') }}</p>
+                <button type="button" onclick="this.closest('[role=alert]').remove()" class="icon-btn w-8 h-8" aria-label="إغلاق">
                     <x-admin.icon name="x" class="w-4 h-4" />
                 </button>
             </div>

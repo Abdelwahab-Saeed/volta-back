@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Casts\MoneyCast;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 
 class Order extends Model
 {
@@ -24,6 +25,7 @@ class Order extends Model
         'address_line',
         'status',
         'payment_method',
+        'payment_status',
         'notes',
         'subtotal',
         'shipping_cost',
@@ -66,5 +68,33 @@ class Order extends Model
         return $this->belongsTo(Offer::class)->withTrashed();
     }
 
+    /** Online payment attempts, the oldest first. */
+    public function payments()
+    {
+        return $this->hasMany(Payment::class)->orderBy('id');
+    }
 
+    public function latestPayment()
+    {
+        return $this->hasOne(Payment::class)->latestOfMany();
+    }
+
+    /** Real orders: cash ones, and online ones that were paid. */
+    public function scopeConfirmed($query)
+    {
+        return $query->whereNotIn('payment_status', PaymentStatus::unconfirmed());
+    }
+
+    /**
+     * Statuses this order may be moved to. An unpaid online order can only be cancelled, and one that ended
+     * without a payment (or whose money goes back) stays cancelled.
+     */
+    public function allowedStatuses(): array
+    {
+        return match ($this->payment_status) {
+            PaymentStatus::COD->value, PaymentStatus::PAID->value, null => OrderStatus::values(),
+            PaymentStatus::AWAITING->value => [OrderStatus::PENDING->value, OrderStatus::CANCELLED->value],
+            default => [OrderStatus::CANCELLED->value],
+        };
+    }
 }

@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use App\Http\Resources\OrderResource;
+use App\Services\OrderCanceller;
 
 use App\Traits\ApiResponse;
 
@@ -16,13 +17,17 @@ class OrderController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(private OrderCanceller $orderCanceller)
+    {
+    }
+
     /**
      * Get all orders for the authenticated user.
      */
     public function index()
     {
         $orders = Auth::user()->orders()
-            ->with('items.product')
+            ->with(['items.product', 'latestPayment'])
             ->latest()
             ->get();
 
@@ -52,18 +57,8 @@ class OrderController extends Controller
             'status' => ['required', Rule::in(OrderStatus::values())],
         ]);
 
-        $oldStatus = $order->status;
-        $order->status = $request->status;
-        $order->save();
-
-        // Restore stock if cancelled
-        if ($request->status === OrderStatus::CANCELLED->value && $oldStatus !== OrderStatus::CANCELLED->value) {
-            foreach ($order->items as $item) {
-                $product = \App\Models\Product::withTrashed()->find($item->product_id);
-                if ($product) {
-                    $product->increment('stock', $item->quantity);
-                }
-            }
+        if (!$this->orderCanceller->changeStatus($order, $request->status)) {
+            return $this->errorResponse('لا يمكن تغيير حالة هذا الطلب بسبب حالة الدفع', 422);
         }
 
         return $this->successResponse(new OrderResource($order), 'تم تحديث حالة الطلب بنجاح');
@@ -87,22 +82,10 @@ class OrderController extends Controller
             return $this->errorResponse('غير مصرح لك بإلغاء هذا الطلب', 403);
         }
 
-        if ($order->status !== OrderStatus::PENDING->value) {
+        if (!$this->orderCanceller->changeStatus($order, OrderStatus::CANCELLED->value, byCustomer: true)) {
             return $this->errorResponse('لا يمكن إلغاء طلب غير معلق', 422);
         }
 
-        $order->status = OrderStatus::CANCELLED->value;
-        $order->save();
-
-        // Restore Stock
-        // Restore Stock
-        foreach ($order->items as $item) {
-            $product = \App\Models\Product::withTrashed()->find($item->product_id);
-            if ($product) {
-                $product->increment('stock', $item->quantity);
-            }
-        }
-
-        return $this->successResponse($order, 'تم إلغاء الطلب بنجاح');
+        return $this->successResponse($order->load('items'), 'تم إلغاء الطلب بنجاح');
     }
 }

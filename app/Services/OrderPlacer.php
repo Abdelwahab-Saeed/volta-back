@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Exceptions\InsufficientStockException;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -85,14 +86,37 @@ class OrderPlacer
             throw $e;
         }
 
+        // An online order is announced once it is paid (PaymentService)
+        if ($order->payment_status !== PaymentStatus::AWAITING->value) {
+            $this->announce($order);
+        }
+
+        return $order;
+    }
+
+    /**
+     * Tell the admins and Meta about a confirmed order.
+     *
+     * @param  array|null  $client  The customer's browser data when this is not their own request (a Paymob callback)
+     */
+    public function announce(Order $order, ?array $client = null): void
+    {
         $admins = User::where('role', 'admin')->get();
         if ($admins->count() > 0) {
             Notification::send($admins, new NewOrderNotification($order));
         }
 
-        $this->metaService->sendPurchase($order);
+        $this->metaService->sendPurchase($order, $client);
+    }
 
-        return $order;
+    /**
+     * Take the stock of an order that had been given up on. Call it inside a transaction.
+     *
+     * @throws InsufficientStockException
+     */
+    public function reserveAgain(Order $order): void
+    {
+        $this->reserveStock($order->items()->get()->toBase(), collect());
     }
 
     /**

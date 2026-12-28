@@ -25,14 +25,14 @@ class DashboardController extends Controller
             'total_users' => User::count(),
             'total_products' => Product::count(),
             'total_categories' => Category::count(),
-            'total_orders' => Order::count(),
+            'total_orders' => Order::confirmed()->count(),
             'total_revenue' => Order::where('status', 'delivered')->sum('total_amount'),
             'total_expenses' => Product::sum(\DB::raw('cost_price * stock')),
-            'recent_orders' => Order::with('user')->latest()->take(6)->get(),
+            'recent_orders' => Order::confirmed()->with('user')->latest()->take(6)->get(),
         ];
 
         // Read-only figures for the dashboard's charts and "needs attention" lists.
-        $statusCounts = Order::query()
+        $statusCounts = Order::confirmed()
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -58,7 +58,7 @@ class DashboardController extends Controller
         $tz = OfferController::ADMIN_TIMEZONE;
         $start = now($tz)->startOfDay()->subDays(self::CHART_DAYS - 1);
 
-        $orders = Order::query()
+        $orders = Order::confirmed()
             ->where('created_at', '>=', $start->copy()->utc())
             ->where('status', '!=', OrderStatus::CANCELLED->value)
             ->get(['created_at', 'total_amount'])

@@ -66,6 +66,10 @@ class OfferCheckoutController extends Controller
             ]);
         }
 
+        if ($this->nothingToPayOnline($request, $quote['total'])) {
+            return $this->errorResponse(__('payments.nothing_to_pay'), 422);
+        }
+
         try {
             $order = $this->orderPlacer->place(
                 $this->customerAttributes($request, $user) + [

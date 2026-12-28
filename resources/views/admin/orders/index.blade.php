@@ -26,6 +26,7 @@
     placeholder="رقم الطلب، اسم العميل، الهاتف أو البريد"
     :selects="[
         'status' => ['label' => 'الحالة', 'options' => $statusLabels],
+        'payment' => ['label' => 'الدفع', 'options' => \App\View\PaymentLabels::ORDER],
         'discount' => ['label' => 'الخصم', 'options' => ['offer' => 'بعرض', 'coupon' => 'بكوبون', 'none' => 'بدون خصم']],
     ]" />
 
@@ -42,6 +43,7 @@
                         <th>الطلب</th>
                         <th>العميل</th>
                         <th>الإجمالي</th>
+                        <th>الدفع</th>
                         <th>العرض</th>
                         <th>الحالة</th>
                         <th>التاريخ</th>
@@ -59,6 +61,7 @@
                             <div class="text-xs text-slate-400" dir="ltr">{{ $order->phone_number ?? $order->user?->email ?? '—' }}</div>
                         </td>
                         <td><x-admin.money :value="$order->total_amount" /></td>
+                        <td><x-admin.payment-status :status="$order->payment_status" /></td>
                         <td>
                             @if($order->offer_snapshot || $order->offer_id)
                                 <div class="flex flex-col items-start gap-1">
@@ -78,7 +81,7 @@
                                     class="h-9 pr-3 pl-8 rounded-full border text-xs font-extrabold cursor-pointer appearance-none bg-no-repeat focus:outline-none focus:ring-4 focus:ring-brand-500/15 {{ $statusTone[$order->status] ?? 'bg-slate-50 text-slate-700 border-slate-200' }}"
                                     style="background-image: url(&quot;data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e&quot;); background-position: left 0.5rem center; background-size: 1.1em;">
                                     @foreach(App\Enums\OrderStatus::cases() as $status)
-                                        <option value="{{ $status->value }}" {{ $order->status === $status->value ? 'selected' : '' }}>{{ $statusLabels[$status->value] ?? $status->value }}</option>
+                                        <option value="{{ $status->value }}" {{ $order->status === $status->value ? 'selected' : '' }} @disabled(!in_array($status->value, $order->allowedStatuses(), true))>{{ $statusLabels[$status->value] ?? $status->value }}</option>
                                     @endforeach
                                 </select>
                             </form>

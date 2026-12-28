@@ -49,6 +49,17 @@ class MetaService
         return request()->cookie('_fbp');
     }
 
+    /** The customer's browser, kept with an online payment: its Purchase is sent later, from Paymob's request. */
+    public static function clientData(): array
+    {
+        return [
+            'fbc' => request()->cookie('_fbc'),
+            'fbp' => request()->cookie('_fbp'),
+            'ip' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+        ];
+    }
+
     private function getUserData($user = null)
     {
         return [
@@ -65,8 +76,9 @@ class MetaService
      * The only event sent from the server. event_id is the order id, the same eventID the storefront passes to
      * fbq('track', 'Purchase') after checkout, so Meta keeps one Purchase per order.
      */
-    public function sendPurchase($order)
+    public function sendPurchase($order, ?array $client = null)
     {
+        $client ??= self::clientData();
         $this->send([
             "data" => [
                 [
@@ -78,10 +90,10 @@ class MetaService
                     "user_data" => [
                         "em" => $order->user ? $this->hashData($order->user->email) : null,
                         "ph" => $this->hashData($order->phone_number),
-                        "fbc" => $this->getFbc(),
-                        "fbp" => $this->getFbp(),
-                        "client_ip_address" => request()->ip(),
-                        "client_user_agent" => request()->userAgent(),
+                        "fbc" => $client["fbc"] ?? null,
+                        "fbp" => $client["fbp"] ?? null,
+                        "client_ip_address" => $client["ip"] ?? null,
+                        "client_user_agent" => $client["user_agent"] ?? null,
                     ],
                     "custom_data" => [
                         "currency" => "EGP",
