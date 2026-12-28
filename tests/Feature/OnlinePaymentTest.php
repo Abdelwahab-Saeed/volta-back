@@ -249,6 +249,17 @@ class OnlinePaymentTest extends TestCase
         $this->postJson("/api/payments/{$reference}/retry")->assertStatus(409);
     }
 
+    public function test_declined_then_paid_on_the_same_paymob_page(): void
+    {
+        // Paymob offers "Try again" itself, so both transactions carry the same reference
+        $reference = $this->checkout()->json('data.payment.reference');
+        $this->paymobSends($this->transaction($reference, ['success' => false]));
+        $this->paymobSends($this->transaction($reference))->assertOk();
+
+        $this->assertOrder('pending', 'paid', 8);
+        $this->assertDatabaseCount('payments', 1);
+    }
+
     public function test_second_payment_of_a_paid_order_is_flagged_for_refund(): void
     {
         $reference = $this->checkout()->json('data.payment.reference');
@@ -322,12 +333,12 @@ class OnlinePaymentTest extends TestCase
     public function test_missed_callback_is_found_by_asking_paymob(): void
     {
         config(['services.paymob.api_key' => 'key']);
-        $answer = 500;
+        [$answer, $detail] = [500, null];
         Http::swap(new \Illuminate\Http\Client\Factory());
         $this->fakePaymob([
             'accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'tok'], 201),
-            'accept.paymob.com/api/ecommerce/orders/transaction_inquiry' => function ($request) use (&$answer) {
-                return $answer === 200 ? Http::response($this->transaction($request['merchant_order_id'])) : Http::response([], $answer);
+            'accept.paymob.com/api/ecommerce/orders/transaction_inquiry' => function ($request) use (&$answer, &$detail) {
+                return $answer === 200 ? Http::response($this->transaction($request['merchant_order_id'])) : Http::response(['detail' => $detail], $answer);
             },
         ]);
         $this->checkout();
@@ -337,10 +348,22 @@ class OnlinePaymentTest extends TestCase
         $this->artisan('orders:expire-unpaid');
         $this->assertOrder('pending', 'awaiting', 8);
 
+        // The API key is of another Paymob account: the same
+        [$answer, $detail] = [404, 'Order Not Found'];
+        $this->artisan('orders:expire-unpaid');
+        $this->assertOrder('pending', 'awaiting', 8);
+
         $answer = 200;
         $this->artisan('orders:expire-unpaid');
         $this->assertOrder('pending', 'paid', 8);
         $this->assertSame(1, $this->purchasesSent());
+
+        // Paymob says nobody paid: give up
+        $this->checkout(key: 'attempt-2');
+        $this->travel(31)->minutes();
+        [$answer, $detail] = [404, 'Transaction Not Found'];
+        $this->artisan('orders:expire-unpaid');
+        $this->assertOrder('cancelled', 'expired', 8);
     }
 
     public function test_customer_cancels_an_unpaid_order_but_not_a_paid_one(): void

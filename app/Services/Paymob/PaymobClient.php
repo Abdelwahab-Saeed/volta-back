@@ -124,20 +124,26 @@ class PaymobClient
      */
     public function findTransaction(Payment $payment): ?array
     {
+        if (!$payment->intention_id) {
+            return null; // Paymob never made a page for it
+        }
+
         $response = $this->send(fn () => Http::acceptJson()->timeout(10)->connectTimeout(5)
             ->post(self::API . '/api/ecommerce/orders/transaction_inquiry', [
                 'auth_token' => $this->authToken(),
                 'merchant_order_id' => $payment->reference,
             ]));
 
-        if ($response->status() === 404) {
+        // "Order Not Found" is also a 404, but means the API key belongs to another Paymob account than the one
+        // that made the page: that must not pass for "not paid"
+        if ($response->status() === 404 && $response->json('detail') === 'Transaction Not Found') {
             return null;
         }
         if (!$response->successful() || !$response->json('id')) {
             if ($response->status() === 401) {
                 Cache::forget('paymob-auth-token');
             }
-            throw new PaymobException("Paymob inquiry failed ({$response->status()})");
+            throw new PaymobException("Paymob inquiry failed ({$response->status()}): " . mb_substr((string) $response->json('detail'), 0, 200));
         }
 
         return $response->json();
