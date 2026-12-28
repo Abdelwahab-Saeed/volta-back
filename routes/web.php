@@ -40,6 +40,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::put('products/{product}/update-order', [ProductController::class, 'updateOrder'])->name('products.update-order');
     Route::resource('users', UserController::class);
     Route::resource('orders', OrderController::class)->only(['index', 'show', 'update']);
+    Route::put('payments/{payment}/refunded', [OrderController::class, 'markRefunded'])->name('payments.refunded');
     Route::resource('coupons', CouponController::class);
     Route::resource('offers', App\Http\Controllers\Admin\OfferController::class)->except(['show']);
     Route::resource('banners', BannerController::class);

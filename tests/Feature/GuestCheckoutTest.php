@@ -119,4 +119,28 @@ class GuestCheckoutTest extends TestCase
             ])->assertStatus(422)->assertJsonValidationErrors(['payment_method']);
         }
     }
+
+    public function test_guest_confirms_a_changed_total_and_a_retry_does_not_order_twice(): void
+    {
+        $product = Product::factory()->create(['price' => 10000, 'discount_price' => null, 'shipping_cost' => 0, 'stock' => 10, 'status' => true]);
+        $order = fn (string $total) => $this->withHeaders(['Idempotency-Key' => 'cart-attempt-1'])->postJson('/api/checkout', [
+            'full_name' => 'Guest User', 'phone_number' => '01000000000', 'city' => 'Cairo', 'state' => 'Cairo',
+            'shipping_way' => 'home', 'payment_method' => 'cash', 'expected_total' => $total,
+            'items' => [['product_id' => $product->id, 'quantity' => 2]],
+        ]);
+
+        // The guest cart still shows the old price: nothing is ordered, and the new totals come back
+        $order('150.00')->assertStatus(409)
+            ->assertJsonPath('errors.subtotal', 200)
+            ->assertJsonPath('errors.discount_amount', 0)
+            ->assertJsonPath('errors.shipping_cost', 0)
+            ->assertJsonPath('errors.total_amount', 200);
+        $this->assertDatabaseCount('orders', 0);
+
+        $first = $order('200.00')->assertCreated();
+        $order('200.00')->assertOk()->assertJsonPath('data.id', $first->json('data.id'));
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertSame(8, (int) $product->fresh()->stock);
+    }
 }

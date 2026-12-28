@@ -18,6 +18,11 @@ Route::post('/checkout', [App\Http\Controllers\Api\CheckoutController::class, 's
 // Offers are bought directly, never through the cart
 Route::post('/checkout/offer', [App\Http\Controllers\Api\OfferCheckoutController::class, 'store']);
 
+// ONLINE PAYMENT (Paymob). The webhook is called by Paymob and checked by its signature.
+Route::post('/payments/paymob/webhook', [App\Http\Controllers\Api\PaymentController::class, 'webhook']);
+Route::get('/payments/{reference}', [App\Http\Controllers\Api\PaymentController::class, 'show'])->middleware('throttle:60,1')->whereUuid('reference');
+Route::post('/payments/{reference}/retry', [App\Http\Controllers\Api\PaymentController::class, 'retry'])->middleware('throttle:10,1')->whereUuid('reference');
+
 // CATEGORIES
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{category}', [CategoryController::class, 'show']);

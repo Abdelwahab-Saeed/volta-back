@@ -137,7 +137,7 @@
                 <label for="order-status" class="label">تغيير الحالة إلى</label>
                 <select id="order-status" name="status" class="input" data-current="{{ $order->status }}">
                     @foreach(App\Enums\OrderStatus::cases() as $status)
-                        <option value="{{ $status->value }}" {{ $order->status === $status->value ? 'selected' : '' }}>{{ $statusLabels[$status->value] ?? ucfirst($status->value) }}</option>
+                        <option value="{{ $status->value }}" {{ $order->status === $status->value ? 'selected' : '' }} @disabled(!in_array($status->value, $order->allowedStatuses(), true))>{{ $statusLabels[$status->value] ?? ucfirst($status->value) }}</option>
                     @endforeach
                 </select>
                 <button type="submit" class="btn-dark w-full">
@@ -146,6 +146,37 @@
                 </button>
                 <p class="hint">إلغاء الطلب يعيد كمياته إلى المخزون.</p>
             </form>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">الدفع</h2>
+                <x-admin.payment-status :status="$order->payment_status" />
+            </div>
+            <div class="card-body space-y-3 text-sm">
+                @if($order->payment_status === 'awaiting')
+                    <p class="hint">العميل لم يدفع بعد، فلا تجهّز الطلب. يُلغى تلقائياً إذا انتهت مهلة الدفع.</p>
+                @elseif($order->payment_status === 'refund_needed')
+                    <p class="font-semibold text-red-700">أعد المبلغ للعميل من لوحة تحكم Paymob، ثم سجّل الاسترداد هنا.</p>
+                @endif
+                @foreach($order->payments->whereNotNull('transaction_id') as $payment)
+                    <div class="border-t border-slate-100 pt-3 space-y-1">
+                        <div class="flex justify-between gap-2">
+                            <span class="font-bold text-navy-900">{{ \App\View\PaymentLabels::PAYMENT[$payment->status] ?? $payment->status }}</span>
+                            <x-admin.money :value="$payment->amount" />
+                        </div>
+                        <p class="text-xs text-slate-500">رقم العملية في Paymob: <bdi dir="ltr">{{ $payment->transaction_id }}</bdi></p>
+                        <p class="text-xs text-slate-500">{{ $payment->source_type }} · {{ $payment->paid_at?->format('Y/m/d H:i') }}</p>
+                        @if($payment->status === \App\Models\Payment::REFUND_NEEDED)
+                            <form action="{{ route('admin.payments.refunded', $payment) }}" method="POST">
+                                @csrf
+                                @method('PUT')
+                                <button type="submit" class="btn-secondary btn-sm w-full">تم رد المبلغ للعميل</button>
+                            </form>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
         </section>
 
         <section class="card">

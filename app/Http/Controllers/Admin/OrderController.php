@@ -6,7 +6,12 @@ use App\Http\Controllers\Admin\Concerns\ReadsListFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Enums\OrderStatus;
+use App\Services\OrderCanceller;
+use App\Enums\PaymentStatus;
+use App\Models\Payment;
+use App\Services\PaymentService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
@@ -18,6 +23,7 @@ class OrderController extends Controller
             'q' => 'search',
             'status' => array_column(OrderStatus::cases(), 'value'),
             'discount' => ['offer', 'coupon', 'none'],
+            'payment' => PaymentStatus::values(),
             'from' => 'date',
             'to' => 'date',
         ]);
@@ -37,6 +43,7 @@ class OrderController extends Controller
                 });
             })
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($filters['payment'] ?? null, fn ($query, $status) => $query->where('payment_status', $status))
             ->when($filters['discount'] ?? null, fn ($query, $discount) => match ($discount) {
                 // Orders from before offer_id existed on the order only have the snapshot
                 'offer' => $query->where(fn ($q) => $q->whereNotNull('offer_id')->orWhereNotNull('offer_snapshot')),
@@ -54,28 +61,29 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
-        $order->load(['user', 'items.product', 'offer']);
+        $order->load(['user', 'items.product', 'offer', 'payments']);
         return view('admin.orders.show', compact('order'));
     }
 
-    public function update(Request $request, Order $order)
+    public function update(Request $request, Order $order, OrderCanceller $orderCanceller)
     {
         $request->validate([
-            'status' => 'required|string',
+            'status' => ['required', Rule::in(OrderStatus::values())],
         ]);
 
-        $oldStatus = $order->status;
-        $order->status = $request->status;
-        $order->save();
-
-        // Restore stock if cancelled (logic from OrderController API)
-        if ($request->status === OrderStatus::CANCELLED->value && $oldStatus !== OrderStatus::CANCELLED->value) {
-            foreach ($order->items as $item) {
-                $item->product->increment('stock', $item->quantity);
-            }
+        if (!$orderCanceller->changeStatus($order, $request->status)) {
+            return back()->with('error', 'لا يمكن تغيير حالة هذا الطلب بسبب حالة الدفع.');
         }
 
         // Back to the same page, so a filtered or paged list stays as it was
         return back()->with('success', 'تم تحديث حالة الطلب بنجاح.');
+    }
+
+    /** The money was given back in Paymob's dashboard; this only records it. */
+    public function markRefunded(Payment $payment, PaymentService $payments)
+    {
+        return $payments->markRefunded($payment)
+            ? back()->with('success', 'تم تسجيل استرداد المبلغ.')
+            : back()->with('error', 'هذه الدفعة لا تحتاج إلى استرداد.');
     }
 }

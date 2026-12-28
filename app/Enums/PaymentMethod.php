@@ -2,10 +2,18 @@
 
 namespace App\Enums;
 
-// Only cash on delivery for now; checkout rejects anything else. Add a case here when an online payment is ready.
+use App\Services\Paymob\PaymobClient;
+
 enum PaymentMethod: string
 {
     case CASH = 'cash';
+    case ONLINE = 'online'; // Paymob: cards and wallets, chosen on its page
+
+    /** What checkout accepts right now: online only when Paymob is set up and switched on. */
+    public static function available(): array
+    {
+        return app(PaymobClient::class)->enabled() ? self::values() : [self::CASH->value];
+    }
 
     /**
      * Get all enum values as an array

@@ -20,6 +20,10 @@ Read `docs/offers-and-money.md` for the full history and reasoning behind money,
 - **The API sends offers display-ready** (`OfferResource`: localized `display` texts + prices, `purchase` info).
   Offer wording lives in `lang/{ar,en}/offers.php`; the frontend must not hardcode offer types or do offer math.
   A new offer type = backend only (pricing in `Offer`/`OfferPricing`, text in `lang/*/offers.php`, admin form).
+- **Online payment (Paymob)**: `PaymentService::settle()` is the only code that marks an order paid, from a signed webhook
+  or an inquiry, never from the browser. `orders.payment_status` = the money, `orders.status` = the parcel. Unpaid orders hold
+  stock ~30 minutes, then `orders:expire-unpaid` cancels them (needs the `schedule:run` cron). Count sales with
+  `Order::confirmed()`. Change a status only through `OrderCanceller`. Refunds are made in Paymob's dashboard, then marked in ours.
 - Checkout guards: `expected_total` (409 when prices changed) and `Idempotency-Key` (a retry returns the same order).
 - Guest cart joins the account cart on login via `POST /api/cart/merge` (larger quantity wins, so repeats are safe).
 - **The storefront only shows and sells visible products**: `Product::visible()` in queries, `isSellable()` on a loaded
