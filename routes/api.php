@@ -18,6 +18,9 @@ Route::post('/checkout', [App\Http\Controllers\Api\CheckoutController::class, 's
 // Offers are bought directly, never through the cart
 Route::post('/checkout/offer', [App\Http\Controllers\Api\OfferCheckoutController::class, 'store']);
 
+// COUPONS (guests too; throttled so codes can't be guessed)
+Route::post('/coupons/apply', [App\Http\Controllers\Api\CouponController::class, 'apply'])->middleware('throttle:30,1');
+
 // ONLINE PAYMENT (Paymob). The webhook is called by Paymob and checked by its signature.
 Route::post('/payments/paymob/webhook', [App\Http\Controllers\Api\PaymentController::class, 'webhook']);
 Route::get('/payments/{reference}', [App\Http\Controllers\Api\PaymentController::class, 'show'])->middleware('throttle:60,1')->whereUuid('reference');
@@ -104,9 +107,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // ADDRESSES
     Route::get('addresses/user', [App\Http\Controllers\Api\AddressController::class, 'myAddresses']);
     Route::apiResource('addresses', App\Http\Controllers\Api\AddressController::class);
-
-    // COUPONS
-    Route::post('/coupons/apply', [App\Http\Controllers\Api\CouponController::class, 'apply']);
 
     // ORDERS
     Route::get('/orders', [App\Http\Controllers\Api\OrderController::class, 'index']);
