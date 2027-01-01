@@ -25,6 +25,7 @@ Read `docs/offers-and-money.md` for the full history and reasoning behind money,
   stock ~30 minutes, then `orders:expire-unpaid` cancels them (needs the `schedule:run` cron). Count sales with
   `Order::confirmed()`. Change a status only through `OrderCanceller`. Refunds are made in Paymob's dashboard, then marked in ours.
 - Checkout guards: `expected_total` (409 when prices changed) and `Idempotency-Key` (a retry returns the same order).
+- Coupons need no login and have no per-customer limit: one coupon per order, any number of orders. `max_uses` is the total limit.
 - Guest cart joins the account cart on login via `POST /api/cart/merge` (larger quantity wins, so repeats are safe).
 - **The storefront only shows and sells visible products**: `Product::visible()` in queries, `isSellable()` on a loaded
   model (switched on, not deleted, in a switched-on category that is not deleted). Every public product, wishlist,

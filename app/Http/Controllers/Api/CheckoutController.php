@@ -109,11 +109,6 @@ class CheckoutController extends Controller
         if ($request->coupon_code) {
             $coupon = Coupon::where('code', $request->coupon_code)->first();
 
-            // Check if user has already used this coupon (Only for authenticated users)
-            if ($user && $coupon && $coupon->hasBeenUsedByUser($user->id)) {
-                return $this->errorResponse('لقد قمت باستخدام هذا الكوبون من قبل', 422);
-            }
-
             // Check max uses limit
             if ($coupon && $coupon->max_uses && $coupon->times_used >= $coupon->max_uses) {
                 return $this->errorResponse('عذراً، وصل الكوبون للحد الأقصى من الاستخدام', 422);

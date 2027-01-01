@@ -83,7 +83,7 @@ class CouponController extends Controller
 
     /**
      * Apply a coupon to verify its validity and calculate discount.
-     * Does NOT increment usage counts.
+     * Does NOT increment usage counts. Open to guests, so the usage counts are not sent.
      */
     public function apply(Request $request)
     {
@@ -92,25 +92,18 @@ class CouponController extends Controller
             'cart_total' => 'required|numeric|min:0',
         ]);
 
-        $user = auth('sanctum')->user(); // Get user if authenticated
-
         $coupon = Coupon::where('code', $request->code)->first();
 
         if (!$coupon) {
             return $this->errorResponse('كود الكوبون غير صحيح', 404);
         }
 
-        // 1. Check if user has already used this coupon (if user is logged in)
-        if ($user && $coupon->hasBeenUsedByUser($user->id)) {
-            return $this->errorResponse('لقد قمت باستخدام هذا الكوبون من قبل', 422);
-        }
-
-        // 2. Check max uses limit
+        // 1. Check max uses limit
         if ($coupon->max_uses && $coupon->times_used >= $coupon->max_uses) {
             return $this->errorResponse('عذراً، وصل الكوبون للحد الأقصى من الاستخدام', 422);
         }
 
-        // 3. General validity (expiry, min amount)
+        // 2. General validity (expiry, min amount)
         $cartTotal = Money::fromPounds($request->cart_total);
 
         if (!$coupon->isValid($cartTotal)) {
@@ -118,7 +111,7 @@ class CouponController extends Controller
         }
 
         return $this->successResponse([
-            'coupon' => $coupon,
+            'coupon' => $coupon->makeHidden(['max_uses', 'times_used']),
             'discount_amount' => Money::toPounds($coupon->calculateDiscount($cartTotal)),
         ], 'تم تطبيق الكوبون بنجاح');
     }
